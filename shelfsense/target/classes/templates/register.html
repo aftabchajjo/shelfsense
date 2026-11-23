@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Register')}"></head>
+<body>
+<div class="auth">
+  <aside th:replace="~{fragments :: authside}"></aside>
+  <main class="auth-main">
+    <a class="about-corner" th:href="@{/about}">About</a>
+    <div class="auth-card">
+      <h2>Create your account</h2>
+      <p class="sub">Register your shop and start tracking expiry dates.</p>
+      <div th:replace="~{fragments :: flash}"></div>
+      <form method="post" th:action="@{/register}" autocomplete="off">
+        <label for="shopName">Shop name</label>
+        <input id="shopName" type="text" name="shopName" th:value="${shopName}" autocomplete="off"
+               placeholder="e.g. Sharma General Store" required>
+        <label for="email">Email</label>
+        <input id="email" type="email" name="email" th:value="${email}" autocomplete="off"
+               autocapitalize="none" spellcheck="false" placeholder="you@yourshop.com" required>
+        <label for="password">Password</label>
+        <div class="pw-wrap">
+          <input id="password" type="password" name="password" autocomplete="new-password"
+                 placeholder="Choose a password" required>
+          <button type="button" class="pw-toggle" hidden>Show</button>
+        </div>
+        <p class="rules">At least 8 characters, with a letter and a number.</p>
+        <label for="question">Security question (to recover your password)</label>
+        <select id="question" name="question">
+          <option th:each="q : ${questions}" th:value="${q}" th:text="${q}" th:selected="${q == selectedQuestion}"></option>
+        </select>
+        <label for="answer">Your answer</label>
+        <input id="answer" type="text" name="answer" th:value="${answer}" autocomplete="off"
+               placeholder="Your answer" required>
+        <button class="btn" type="submit">Create account</button>
+      </form>
+      <p class="auth-foot">Already registered? <a th:href="@{/login}">Log in</a></p>
+    </div>
+  </main>
+</div>
+</body>
+</html>

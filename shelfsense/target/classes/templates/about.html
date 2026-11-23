@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('About')}"></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<main class="container">
+  <div class="page-head">
+    <div><h1>About ShelfSense</h1><p>Smart expiry tracking for local stores.</p></div>
+  </div>
+  <div class="panel full about">
+    <h2>What is ShelfSense?</h2>
+    <p>ShelfSense is a web app that helps shops keep track of what is on their shelves and when it expires, so less food is thrown away. It is not only for local general stores. It also helps dairy shops, fruit and vegetable vendors, local marts and, where it fits, supermarkets.</p>
+
+    <h2>The problem</h2>
+    <p>Small shops lose money every day when products expire before anyone notices. Checking dates by hand in a notebook is slow, and it is easy to miss something.</p>
+
+    <h2>What you can do</h2>
+    <ul>
+      <li>Record products with quantity (pieces, kg or litres), purchase price, MRP, location and expiry date.</li>
+      <li>See what is fresh, expiring soon or expired at a glance, and how much money is at risk.</li>
+      <li>Get alerts before items expire, and share the list on WhatsApp.</li>
+      <li>Record sold, wasted and donated items, and see revenue, margin and loss in Analytics.</li>
+      <li>Keep batches of the same product with different expiry dates and prices, named b1, b2, b3 by expiry date.</li>
+      <li>See how much margin you gain if stock is sold, and how much money you lose if it is not.</li>
+    </ul>
+
+    <h2>Who is it for?</h2>
+    <p>Shop owners and their staff: local general stores, dairy shops, fruit and vegetable vendors, local marts and supermarkets. Each shop sees only its own data.</p>
+
+    <h2>Built by</h2>
+    <p>ShelfSense is a college project titled "Food Waste Reduction &amp; Expiry Management System", built by:</p>
+    <ul>
+      <li>Aftab C - CSE student</li>
+      <li>Chandrashekhar SH - CSE student</li>
+      <li>Dadapeer M - CSE student</li>
+    </ul>
+    <p>
+      <span class="tag">Java</span><span class="tag">Spring Boot</span><span class="tag">Spring Security</span>
+      <span class="tag">Thymeleaf</span><span class="tag">H2 database</span><span class="tag">HTML / CSS / JavaScript</span>
+    </p>
+  </div>
+</main>
+<footer th:replace="~{fragments :: foot}"></footer>
+</body>
+</html>
