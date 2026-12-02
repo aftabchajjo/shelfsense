@@ -98,3 +98,25 @@ if (questionBox && answerBox) {
   questionBox.addEventListener('change', showHint);
   showHint();
 }
+
+// 9. Phone menu: the three-bar button slides the menu in from the right
+var menuBtn = document.querySelector('.menu-btn');
+var menuBox = document.getElementById('mainMenu');
+var menuShade = document.querySelector('.menu-backdrop');
+function setMenu(open) {
+  if (!menuBox) return;
+  menuBox.classList.toggle('open', open);
+  if (menuShade) menuShade.classList.toggle('show', open);
+  if (menuBtn) menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+if (menuBtn && menuBox) {
+  menuBtn.addEventListener('click', function () { setMenu(!menuBox.classList.contains('open')); });
+  var menuClose = menuBox.querySelector('.menu-close');
+  if (menuClose) menuClose.addEventListener('click', function () { setMenu(false); });
+  if (menuShade) menuShade.addEventListener('click', function () { setMenu(false); });
+  menuBox.addEventListener('click', function (e) { if (e.target.closest('a')) setMenu(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
+  window.addEventListener('resize', function () { if (window.innerWidth > 860) setMenu(false); });
+  window.addEventListener('pageshow', function () { setMenu(false); });
+}

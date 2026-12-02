@@ -5,7 +5,7 @@
 <header th:replace="~{fragments :: nav}"></header>
 <main class="container">
   <div class="page-head">
-    <div><h1>Analytics</h1><p>Sales, margin, losses and stock, batch by batch.</p></div>
+    <div><h1>Analytics</h1><p th:text="${period}">All time</p></div>
     <div class="range">
       <a th:href="@{${path}(days=1)}" th:classappend="${days == 1} ? 'on'">1 day</a>
       <a th:href="@{${path}(days=3)}" th:classappend="${days == 3} ? 'on'">3 days</a>
@@ -22,87 +22,66 @@
   </div>
 
   <th:block th:if="${view == 'overview'}">
-    <div class="flash error" th:if="${expiredCount > 0}">
-      <span th:text="${'⚠ ' + expiredCount + ' expired item(s) worth ' + @money.inr(expiredValue) + ' are still in stock. Mark them as Wasted.'}"></span>
-      <a th:href="@{/dashboard(filter='expired')}">See them</a>
-    </div>
-
-    <h2 class="section-title">Sales in the chosen period</h2>
     <div class="kpis">
-      <div class="kpi"><span class="ico green">💰</span><div><b th:text="${@money.inr(revenue)}">₹0.00</b><span>Revenue (money from sales)</span></div></div>
-      <div class="kpi"><span class="ico green">📈</span><div><b th:text="${@money.inr(marginEarned)}">₹0.00</b><span>Margin earned (MRP − purchase price)</span></div></div>
-      <div class="kpi"><span class="ico red">📉</span><div><b th:text="${@money.inr(lossValue)}">₹0.00</b><span>Loss (wasted, at purchase price)</span></div></div>
-    </div>
-    <div class="panel full">
-      <h2>Where did your stock go?</h2>
-      <p class="hint" th:text="'Recorded in this period: ' + ${@money.qty(total)} + ' (pieces, kg and litres added together)'">0</p>
-      <div class="split-row"><span>Sold</span><div class="bar"><i class="b-sold" th:style="'width:' + ${pctSold} + '%'"></i></div><b th:text="${@money.qty(sold)} + ' · ' + ${pctSold} + '%'"></b></div>
-      <div class="split-row"><span>Loss (wasted)</span><div class="bar"><i class="b-wasted" th:style="'width:' + ${pctWasted} + '%'"></i></div><b th:text="${@money.qty(wasted)} + ' · ' + ${pctWasted} + '%'"></b></div>
-      <div class="split-row"><span>Donated / Used</span><div class="bar"><i class="b-donated" th:style="'width:' + ${pctDonated} + '%'"></i></div><b th:text="${@money.qty(donated)} + ' · ' + ${pctDonated} + '%'"></b></div>
-      <p class="hint">Donated / Used items are kept out of revenue, margin and loss.</p>
-    </div>
-
-    <h2 class="section-title">Stock on your shelves now</h2>
-    <div class="kpis">
-      <div class="kpi"><span class="ico dark">📦</span><div><b th:text="${@money.inr(stockValue)}">₹0.00</b><span>All stock value (purchase price)</span></div></div>
-      <div class="kpi"><span class="ico green">🧮</span><div><b th:text="${@money.inr(marginAll)}">₹0.00</b><span>Margin if all stock is sold</span></div></div>
-      <div class="kpi"><span class="ico amber">⏳</span><div><b th:text="${@money.inr(marginSoon)}">₹0.00</b><span>Margin at stake in expiring-soon stock</span></div></div>
+      <div class="kpi"><span class="ico green">💰</span><div><b th:text="${@money.inr(revenue)}">₹0.00</b><span>Money from sales</span></div></div>
+      <div class="kpi"><span class="ico green">📈</span><div><b th:text="${@money.inr(marginEarned)}">₹0.00</b><span>Margin earned</span></div></div>
+      <div class="kpi"><span class="ico red">📉</span><div><b th:text="${@money.inr(lossValue)}">₹0.00</b><span>Money lost to waste</span></div></div>
     </div>
 
     <div class="panel full">
-      <h2>Units by category and batch</h2>
-      <p class="hint" th:if="${#lists.isEmpty(matrix)}">No stock on your shelves.</p>
-      <div class="tblwrap" th:unless="${#lists.isEmpty(matrix)}">
+      <h2>Needs action now</h2>
+      <p class="hint">Expired or expiring within 3 days. This is your stock right now, not the chosen period.</p>
+      <p class="hint" th:if="${#lists.isEmpty(atRisk)}">Nothing needs action. Great!</p>
+      <div class="tblwrap" th:unless="${#lists.isEmpty(atRisk)}">
         <table class="tbl">
-          <thead><tr><th>Category</th><th>Product</th><th class="c" th:each="h : ${batchHeaders}" th:text="${h}">b1</th><th class="c">Total</th></tr></thead>
+          <thead><tr><th>Product</th><th>Quantity</th><th>Status</th><th>If sold: margin gained</th><th>If not sold: money lost</th></tr></thead>
           <tbody>
-            <tr th:each="r : ${matrix}">
-              <td th:text="${r['category']}">Dairy</td>
-              <td th:text="${r['name'] + ' (' + r['unit'] + ')'}">Lassi</td>
-              <td class="c" th:each="h, n : ${batchHeaders}" th:text="${r['units'].size() > n.index ? r['units'][n.index] : '–'}">0</td>
-              <td class="c"><b th:text="${r['total']}">0</b></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="panel full">
-      <h2>If you sell it, or if you don't</h2>
-      <p class="hint">Batches are named by expiry date: b1 expires first. Margin per unit = MRP − purchase price. A batch with a single delivery has no batch name.</p>
-      <p class="hint" th:if="${#lists.isEmpty(detail)}">No stock on your shelves.</p>
-      <div class="tblwrap" th:unless="${#lists.isEmpty(detail)}">
-        <table class="tbl">
-          <thead><tr><th>Category</th><th>Product</th><th class="c">Batch</th><th class="c">Quantity</th><th>Expires</th><th>MRP</th><th>Paid</th><th>Margin / unit</th><th>If sold: margin gained</th><th>If not sold: money lost</th></tr></thead>
-          <tbody>
-            <tr th:each="i : ${detail}" th:classappend="${i.state}">
-              <td th:text="${i.category}">Dairy</td>
-              <td th:text="${i.name}">Lassi</td>
-              <td class="c" th:text="${labels.get(i.id) ?: '–'}">b1</td>
-              <td class="c" th:text="${i.quantityText}">1</td>
-              <td th:text="${i.expiryDate + ' (' + i.dueText + ')'}">2026-01-01</td>
-              <td th:text="${@money.inr(i.mrp)}">₹0.00</td>
-              <td th:text="${@money.inr(i.cost)}">₹0.00</td>
-              <td th:text="${@money.inr(i.unitMargin)}">₹0.00</td>
+            <tr th:each="i : ${atRisk}" th:classappend="${i.state}">
+              <td><b th:text="${i.name}">Name</b><span class="tag bat" th:if="${labels.get(i.id) != null}" th:text="${labels.get(i.id)}">b1</span></td>
+              <td th:text="${i.quantityText}">1 pcs</td>
+              <td th:text="${i.dueText}">3 days left</td>
               <td class="gain" th:text="${@money.inr(i.marginValue)}">₹0.00</td>
               <td class="lose" th:text="${@money.inr(i.value)}">₹0.00</td>
             </tr>
           </tbody>
         </table>
       </div>
+      <p class="sum-line" th:unless="${#lists.isEmpty(atRisk)}"
+         th:text="${'Sell everything here and you gain ' + @money.inr(riskGain) + '. Sell nothing and you lose ' + @money.inr(riskLoss) + '.'}"></p>
+    </div>
+
+    <div class="two">
+      <div class="panel full">
+        <h2>Best margin makers</h2>
+        <p class="hint" th:text="${period}">All time</p>
+        <p class="hint" th:if="${#lists.isEmpty(bestMargin)}">Nothing sold in this period yet.</p>
+        <div class="toprow" th:each="r : ${bestMargin}">
+          <span><b th:text="${r['name']}">Name</b><br><small th:text="${r['qty'] + ' sold'}">1 pcs sold</small></span>
+          <b class="gain" th:text="${@money.inr(r['amount'])}">₹0.00</b>
+        </div>
+      </div>
+      <div class="panel full">
+        <h2>Most wasted</h2>
+        <p class="hint" th:text="${period}">All time</p>
+        <p class="hint" th:if="${#lists.isEmpty(mostWasted)}">Nothing wasted in this period. Great!</p>
+        <div class="toprow" th:each="r : ${mostWasted}">
+          <span><b th:text="${r['name']}">Name</b><br><small th:text="${r['qty'] + ' wasted'}">1 pcs wasted</small></span>
+          <b class="lose" th:text="${@money.inr(r['amount'])}">₹0.00</b>
+        </div>
+      </div>
     </div>
   </th:block>
 
   <th:block th:if="${view == 'donated'}">
     <div class="kpis">
-      <div class="kpi"><span class="ico dark">🎁</span><div><b th:text="${@money.qty(donated)}">0</b><span>Quantity donated / used</span></div></div>
+      <div class="kpi"><span class="ico dark">🎁</span><div><b th:text="${donatedCount}">0</b><span>Donated / used entries</span></div></div>
       <div class="kpi"><span class="ico dark">₹</span><div><b th:text="${@money.inr(donatedValue)}">₹0.00</b><span>Value at purchase price</span></div></div>
     </div>
     <p class="hint">Charity and personal use. None of this is counted as revenue, margin or loss.</p>
   </th:block>
 
   <div class="panel full">
-    <h2 th:text="${view == 'donated'} ? 'Donated / Used records' : 'Recent records'">Recent records</h2>
+    <h2 th:text="${view == 'donated'} ? 'Donated / Used history' : 'History'">History</h2>
     <p class="hint" th:if="${#lists.isEmpty(rows)}">Nothing recorded in this period. Use Sold, Wasted or Donated / Used on the Inventory page.</p>
     <div class="tblwrap" th:unless="${#lists.isEmpty(rows)}">
       <table class="tbl">
@@ -112,13 +91,13 @@
             <td th:text="${e.eventDate}">2026-01-01</td>
             <td th:text="${e.itemName}">Product</td>
             <td th:text="${e.label}">Sold</td>
-            <td th:text="${e.quantityText}">1</td>
+            <td th:text="${e.quantityText}">1 pcs</td>
             <td th:text="${e.amountText}">₹0</td>
             <td>
               <form method="post" th:action="@{/analytics/undo/{id}(id=${e.id})}" style="margin:0">
                 <input type="hidden" name="view" th:value="${view}">
                 <button class="act link" type="submit"
-                        data-confirm="Undo this record? The units go back into your stock.">Undo</button>
+                        data-confirm="Undo this record? The quantity goes back into your stock.">Undo</button>
               </form>
             </td>
           </tr>

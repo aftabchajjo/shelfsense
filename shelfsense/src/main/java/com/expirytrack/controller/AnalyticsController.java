@@ -11,12 +11,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 import java.util.function.ToDoubleFunction;
 import java.util.stream.Collectors;
 
@@ -30,13 +27,30 @@ public class AnalyticsController {
         this.items = items;
     }
 
-    private static double units(List<StockEvent> ev, String type) {
-        return ev.stream().filter(e -> e.getEventType().equals(type)).mapToDouble(StockEvent::getQuantity).sum();
-    }
     private static double money(List<StockEvent> ev, String type, ToDoubleFunction<StockEvent> f) {
         return ev.stream().filter(e -> e.getEventType().equals(type)).mapToDouble(f).sum();
     }
-    private static long pct(double part, double total) { return total == 0 ? 0 : Math.round(100.0 * part / total); }
+
+    private static String periodLabel(int days) {
+        return days == 0 ? "All time" : days == 1 ? "Today" : days == 30 ? "Last month"
+                : days == 60 ? "Last 2 months" : "Last " + days + " days";
+    }
+
+    // Top 5 products of one kind of record, biggest amount first
+    private static List<Map<String, Object>> top(List<StockEvent> ev, String type, ToDoubleFunction<StockEvent> value) {
+        return ev.stream().filter(e -> e.getEventType().equals(type))
+                .collect(Collectors.groupingBy(e -> e.getItemName().trim().toLowerCase())).values().stream()
+                .map(list -> {
+                    Map<String, Object> r = new LinkedHashMap<>();
+                    r.put("name", list.get(0).getItemName());
+                    r.put("amount", list.stream().mapToDouble(value).sum());
+                    r.put("qty", Item.num(list.stream().mapToDouble(StockEvent::getQuantity).sum())
+                            + " " + Item.unitLabel(list.get(0).getUnit()));
+                    return r;
+                })
+                .sorted((a, b) -> Double.compare((double) b.get("amount"), (double) a.get("amount")))
+                .limit(5).toList();
+    }
 
     @GetMapping("/analytics")
     public String overview(@RequestParam(defaultValue = "0") int days, HttpSession session, Model model) {
@@ -67,7 +81,7 @@ public class AnalyticsController {
         }
         events.delete(e);
         ra.addFlashAttribute("success", item != null
-                ? "Record undone. " + e.getQuantity() + " unit(s) are back in your stock."
+                ? "Record undone. " + e.getQuantityText() + " is back in your stock."
                 : "Record removed. The item no longer exists, so no stock was changed.");
         return back;
     }
@@ -76,72 +90,32 @@ public class AnalyticsController {
         Long uid = (Long) session.getAttribute("userId");
         if (uid == null) return "redirect:/login";
 
-        // ----- sales, losses and donations in the chosen period (1 day = today only) -----
-        LocalDate from = days > 0 ? LocalDate.now().minusDays(days - 1L) : null;   // 0 = all time
+        // Records in the chosen period (1 day = today only)
+        LocalDate from = days > 0 ? LocalDate.now().minusDays(days - 1L) : null;
         List<StockEvent> ev = events.findByUserIdOrderByEventDateDescIdDesc(uid).stream()
                 .filter(e -> from == null || !e.getEventDate().isBefore(from)).toList();
-        double sold = units(ev, "SOLD"), wasted = units(ev, "WASTED"), donated = units(ev, "DONATED");
-        double total = sold + wasted + donated;
         double revenue = money(ev, "SOLD", StockEvent::getRevenue);
         double soldCost = money(ev, "SOLD", StockEvent::getCostValue);
 
-        // ----- stock on the shelves right now -----
+        // Stock that needs action right now (expired or expiring within 3 days), oldest first
         List<Item> active = items.findByUserIdAndStatusAndNameContainingIgnoreCaseOrderByExpiryDate(uid, "active", "");
-        List<Item> soon = active.stream().filter(i -> i.getState().equals("soon")).toList();
-        List<Item> expired = active.stream().filter(i -> i.getState().equals("expired")).toList();
-
-        // Table: category > product > units in b1, b2, b3 ...
-        var grouped = active.stream().collect(Collectors.groupingBy(
-                i -> i.getCategory() == null ? "Other" : i.getCategory(), TreeMap::new,
-                Collectors.groupingBy(Batches::key, TreeMap::new, Collectors.toList())));
-        List<Map<String, Object>> matrix = new ArrayList<>();
-        int[] mostBatches = {1};
-        grouped.forEach((category, byProduct) -> byProduct.forEach((key, group) -> {
-            List<Item> batches = group.stream()
-                    .sorted(Comparator.comparing(Item::getExpiryDate).thenComparing(Item::getId)).toList();
-            mostBatches[0] = Math.max(mostBatches[0], batches.size());
-            Map<String, Object> r = new LinkedHashMap<>();
-            r.put("category", category);
-            r.put("name", batches.get(0).getName());
-            r.put("unit", batches.get(0).getUnitLabel());
-            r.put("units", batches.stream().map(b -> Item.num(b.getQuantity())).toList());
-            r.put("total", Item.num(batches.stream().mapToDouble(Item::getQuantity).sum()));
-            matrix.add(r);
-        }));
-        List<String> batchHeaders = new ArrayList<>();
-        for (int n = 1; n <= mostBatches[0]; n++) batchHeaders.add("b" + n);
-
-        // Table: every batch with its margin, gain if sold and loss if not sold
-        List<Item> detail = active.stream().sorted(
-                Comparator.comparing((Item i) -> i.getCategory() == null ? "" : i.getCategory())
-                        .thenComparing(i -> i.getName().toLowerCase())
-                        .thenComparing(Item::getExpiryDate)
-                        .thenComparing(Item::getId)).toList();
+        List<Item> atRisk = active.stream().filter(i -> !i.getState().equals("fresh")).toList();
 
         model.addAttribute("view", view);
         model.addAttribute("days", days);
+        model.addAttribute("period", periodLabel(days));
         model.addAttribute("path", view.equals("donated") ? "/analytics/donated" : "/analytics");
-        model.addAttribute("total", total);
-        model.addAttribute("sold", sold);
-        model.addAttribute("wasted", wasted);
-        model.addAttribute("donated", donated);
-        model.addAttribute("pctSold", pct(sold, total));
-        model.addAttribute("pctWasted", pct(wasted, total));
-        model.addAttribute("pctDonated", pct(donated, total));
         model.addAttribute("revenue", revenue);
         model.addAttribute("marginEarned", revenue - soldCost);
         model.addAttribute("lossValue", money(ev, "WASTED", StockEvent::getCostValue));
         model.addAttribute("donatedValue", money(ev, "DONATED", StockEvent::getCostValue));
-        model.addAttribute("stockValue", active.stream().mapToDouble(Item::getValue).sum());
-        model.addAttribute("marginAll", active.stream().mapToDouble(Item::getMarginValue).sum());
-        model.addAttribute("marginSoon", soon.stream().mapToDouble(Item::getMarginValue).sum());
-        model.addAttribute("valueSoon", soon.stream().mapToDouble(Item::getValue).sum());
-        model.addAttribute("expiredCount", expired.size());
-        model.addAttribute("expiredValue", expired.stream().mapToDouble(Item::getValue).sum());
-        model.addAttribute("matrix", matrix);
-        model.addAttribute("batchHeaders", batchHeaders);
-        model.addAttribute("detail", detail);
+        model.addAttribute("donatedCount", ev.stream().filter(e -> e.getEventType().equals("DONATED")).count());
+        model.addAttribute("atRisk", atRisk);
+        model.addAttribute("riskGain", atRisk.stream().mapToDouble(Item::getMarginValue).sum());
+        model.addAttribute("riskLoss", atRisk.stream().mapToDouble(Item::getValue).sum());
         model.addAttribute("labels", Batches.labels(active));
+        model.addAttribute("bestMargin", top(ev, "SOLD", StockEvent::getMargin));
+        model.addAttribute("mostWasted", top(ev, "WASTED", StockEvent::getCostValue));
         model.addAttribute("rows", ev.stream()
                 .filter(e -> view.equals("overview") || e.getEventType().equals("DONATED"))
                 .limit(20).toList());

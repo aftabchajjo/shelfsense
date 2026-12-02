@@ -79,7 +79,8 @@
         <div><small>Quantity</small><span th:text="${i.quantityText}">1 pcs</span></div>
         <div><small>Location</small><span th:text="${i.location == null or i.location.isEmpty() ? '—' : i.location}">—</span></div>
         <div><small>Expiry date</small><span th:text="${i.expiryDate}">2026-01-01</span></div>
-        <div><small>Stock value</small><span th:text="${@money.inr(i.value)}">₹0.00</span></div>
+        <div><small>MRP</small><span th:text="${@money.inr(i.mrpValue)}">₹0.00</span><em th:text="${@money.inr(i.mrp) + ' each'}">₹0.00 each</em></div>
+        <div class="wide"><small>Margin</small><span th:classappend="${i.state == 'fresh'} ? 'gain' : 'lose'" th:text="${@money.inr(i.marginValue)}">₹0.00</span><em th:text="${@money.inr(i.unitMargin) + ' each'}">₹0.00 each</em></div>
       </div>
       <div class="acts">
         <a class="act ok" th:href="@{/record/{id}(id=${i.id},type='SOLD')}">Sold</a>

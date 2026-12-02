@@ -22,7 +22,13 @@
       <span th:replace="~{fragments :: logo}"></span>
       <span>ShelfSense<small>Smart expiry tracking</small></span>
     </a>
-    <nav class="menu" th:if="${session.userId != null}">
+    <button class="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mainMenu"
+            th:if="${session.userId != null}">
+      <span class="bars"><i></i><i></i><i></i></span>
+      <span class="count" th:if="${alertCount != null and alertCount > 0}" th:text="${alertCount}">0</span>
+    </button>
+    <nav class="menu" id="mainMenu" th:if="${session.userId != null}">
+      <button class="menu-close" type="button" aria-label="Close menu">✕</button>
       <a th:href="@{/dashboard}">Inventory</a>
       <a th:href="@{/analytics}">Analytics</a>
       <a th:href="@{/notifications}">🔔 Alerts<span class="count" th:if="${alertCount != null and alertCount > 0}" th:text="${alertCount}">0</span></a>
@@ -35,6 +41,7 @@
       <form th:action="@{/logout}" method="post"><button type="submit" class="navbtn">Logout</button></form>
     </nav>
   </div>
+  <div class="menu-backdrop"></div>
 </header>
 
 <aside class="auth-side" th:fragment="authside">
@@ -60,7 +67,7 @@
 </div>
 
 <footer class="foot" th:fragment="foot">
-  <span>© 2026 ShelfSense · Reducing food waste, one shelf at a time. · build 4</span>
+  <span>© 2026 ShelfSense · Reducing food waste, one shelf at a time. · build 5</span>
   <a th:href="@{/about}">About</a>
 </footer>
 </body>
