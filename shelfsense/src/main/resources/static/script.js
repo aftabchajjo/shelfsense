@@ -120,3 +120,107 @@ if (menuBtn && menuBox) {
   window.addEventListener('resize', function () { if (window.innerWidth > 860) setMenu(false); });
   window.addEventListener('pageshow', function () { setMenu(false); });
 }
+
+// 10. Pictures: choose a photo or take one with the camera. It is shrunk before it is sent.
+var photoField = document.getElementById('photoField');
+if (photoField) {
+  var photoPreview = document.getElementById('photoPreview');
+  var photoPick = document.getElementById('photoPick');
+  var photoShoot = document.getElementById('photoShoot');
+  var clearPhoto = document.getElementById('clearPhoto');
+  var removeFlag = document.getElementById('removePhoto');
+  var cameraModal = document.getElementById('cameraModal');
+  var cameraVideo = document.getElementById('cameraVideo');
+  var cameraStream = null;
+
+  function showPicture(url) {
+    photoPreview.innerHTML = '';
+    var img = document.createElement('img');
+    img.alt = '';
+    img.src = url;
+    photoPreview.appendChild(img);
+  }
+
+  // Shrinks the picture to about 1000 px and under 650 KB, then puts it in the form
+  function useImage(source) {
+    var url = URL.createObjectURL(source);
+    var img = new Image();
+    img.onload = function () {
+      var scale = Math.min(1, 1000 / Math.max(img.width, img.height));
+      var canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      var tryQuality = function (q) {
+        canvas.toBlob(function (blob) {
+          if (blob.size > 650000 && q > 0.35) { tryQuality(q - 0.15); return; }
+          var list = new DataTransfer();
+          list.items.add(new File([blob], 'photo.jpg', { type: 'image/jpeg' }));
+          photoField.files = list.files;
+          removeFlag.value = 'false';
+          showPicture(URL.createObjectURL(blob));
+          clearPhoto.hidden = false;
+        }, 'image/jpeg', q);
+      };
+      tryQuality(0.82);
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); alert('Sorry, that file is not a picture we can use.'); };
+    img.src = url;
+  }
+
+  document.getElementById('pickPhoto').addEventListener('click', function () { photoPick.click(); });
+  photoPick.addEventListener('change', function () { if (photoPick.files[0]) useImage(photoPick.files[0]); photoPick.value = ''; });
+  photoShoot.addEventListener('change', function () { if (photoShoot.files[0]) useImage(photoShoot.files[0]); photoShoot.value = ''; });
+
+  function closeCamera() {
+    if (cameraStream) cameraStream.getTracks().forEach(function (t) { t.stop(); });
+    cameraStream = null;
+    cameraModal.hidden = true;
+  }
+
+  // Phones open their own camera. Computers show a small camera window.
+  document.getElementById('takePhoto').addEventListener('click', function () {
+    var phone = window.matchMedia('(pointer: coarse)').matches;
+    if (phone || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { photoShoot.click(); return; }
+    navigator.mediaDevices.getUserMedia({ video: true }).then(function (stream) {
+      cameraStream = stream;
+      cameraVideo.srcObject = stream;
+      cameraModal.hidden = false;
+    }).catch(function () { alert('The camera could not be opened. You can choose a photo instead.'); });
+  });
+  document.getElementById('snapBtn').addEventListener('click', function () {
+    var canvas = document.createElement('canvas');
+    canvas.width = cameraVideo.videoWidth;
+    canvas.height = cameraVideo.videoHeight;
+    canvas.getContext('2d').drawImage(cameraVideo, 0, 0);
+    canvas.toBlob(function (blob) { closeCamera(); if (blob) useImage(blob); }, 'image/jpeg', 0.9);
+  });
+  document.getElementById('cameraCancel').addEventListener('click', closeCamera);
+
+  clearPhoto.addEventListener('click', function () {
+    photoField.value = '';
+    removeFlag.value = 'true';
+    photoPreview.innerHTML = '<span>📷</span>';
+    clearPhoto.hidden = true;
+  });
+}
+
+// 11. Tap a round product picture to see it big. Tap again, or press Esc, to close.
+document.addEventListener('click', function (e) {
+  var thumb = e.target.closest('.thumb:not(.empty)');
+  if (!thumb) return;
+  var small = thumb.querySelector('img');
+  if (!small) return;
+  var shade = document.createElement('div');
+  shade.className = 'lightbox';
+  var big = document.createElement('img');
+  big.alt = '';
+  big.src = small.src;
+  shade.appendChild(big);
+  shade.addEventListener('click', function () { shade.remove(); });
+  document.body.appendChild(shade);
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') document.querySelectorAll('.lightbox').forEach(function (b) { b.remove(); });
+});

@@ -68,19 +68,25 @@
   <div class="grid">
     <div class="card" th:each="i : ${items}" th:classappend="${i.state}">
       <div class="card-top">
-        <div>
-          <h3 th:text="${i.name}">Name</h3>
-          <span class="tag" th:text="${i.category}">Category</span>
-          <span class="tag bat" th:if="${batchLabels.get(i.id) != null}" th:text="${batchLabels.get(i.id)}">b1</span>
+        <div class="who">
+          <button type="button" class="thumb" th:if="${i.photoVersion != null}" aria-label="Show picture">
+            <img th:src="@{/photo/{id}(id=${i.id},v=${i.photoVersion})}" alt="">
+          </button>
+          <span class="thumb empty" th:unless="${i.photoVersion != null}"
+                th:text="${#strings.toUpperCase(#strings.substring(i.name,0,1))}">M</span>
+          <div>
+            <h3 th:text="${i.name}">Name</h3>
+            <span class="tag" th:text="${i.category}">Category</span>
+            <span class="tag bat" th:if="${batchLabels.get(i.id) != null}" th:text="${batchLabels.get(i.id)}">b1</span>
+          </div>
         </div>
         <span class="pill" th:classappend="${i.state}" th:text="${i.dueText}">3 days left</span>
       </div>
       <div class="facts">
         <div><small>Quantity</small><span th:text="${i.quantityText}">1 pcs</span></div>
-        <div><small>Location</small><span th:text="${i.location == null or i.location.isEmpty() ? '—' : i.location}">—</span></div>
         <div><small>Expiry date</small><span th:text="${i.expiryDate}">2026-01-01</span></div>
         <div><small>MRP</small><span th:text="${@money.inr(i.mrpValue)}">₹0.00</span><em th:text="${@money.inr(i.mrp) + ' each'}">₹0.00 each</em></div>
-        <div class="wide"><small>Margin</small><span th:classappend="${i.state == 'fresh'} ? 'gain' : 'lose'" th:text="${@money.inr(i.marginValue)}">₹0.00</span><em th:text="${@money.inr(i.unitMargin) + ' each'}">₹0.00 each</em></div>
+        <div><small>Margin</small><span th:classappend="${i.state == 'fresh'} ? 'gain' : 'lose'" th:text="${@money.inr(i.marginValue)}">₹0.00</span><em th:text="${@money.inr(i.unitMargin) + ' each'}">₹0.00 each</em></div>
       </div>
       <div class="acts">
         <a class="act ok" th:href="@{/record/{id}(id=${i.id},type='SOLD')}">Sold</a>

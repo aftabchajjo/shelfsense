@@ -1,14 +1,18 @@
 package com.expirytrack.controller;
 
 import com.expirytrack.model.Item;
+import com.expirytrack.model.ItemPhoto;
+import com.expirytrack.repo.ItemPhotoRepository;
 import com.expirytrack.repo.ItemRepository;
 import com.expirytrack.repo.StockEventRepository;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -21,12 +25,15 @@ public class ItemController {
     private static final List<String> CATEGORIES = List.of("Dairy", "Bakery", "Snacks", "Beverages",
             "Staples & Pulses", "Fruits & Veg", "Frozen", "Meat, Fish & Eggs", "Other");
     private static final List<String> UNITS = List.of("pcs", "kg", "litre");
+    private static final int MAX_PHOTO_BYTES = 700_000;
     private final ItemRepository items;
     private final StockEventRepository events;
+    private final ItemPhotoRepository photos;
 
-    public ItemController(ItemRepository items, StockEventRepository events) {
+    public ItemController(ItemRepository items, StockEventRepository events, ItemPhotoRepository photos) {
         this.items = items;
         this.events = events;
+        this.photos = photos;
     }
 
     // Returns the logged-in shop's id, or null if nobody is logged in
@@ -53,7 +60,44 @@ public class ItemController {
         i.setQuantity(Math.round(i.getQuantity() * 100) / 100.0);
         if (i.getCost() == null) i.setCost(0.0);
         if (i.getSellingPrice() == null) i.setSellingPrice(i.getCost());   // no margin until an MRP is set
-        if (i.getLocation() == null) i.setLocation("");
+    }
+
+    // What kind of picture is it? Looks at the first bytes of the file, not at its name.
+    private static String typeOf(byte[] b) {
+        if (b.length > 12) {
+            if ((b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8) return "image/jpeg";
+            if ((b[0] & 0xFF) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G') return "image/png";
+            if (b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F'
+                    && b[8] == 'W' && b[9] == 'E' && b[10] == 'B' && b[11] == 'P') return "image/webp";
+        }
+        return null;
+    }
+
+    // Returns a message if the chosen picture cannot be used, or null if it is fine (or none was chosen)
+    private String photoProblem(MultipartFile p) throws IOException {
+        if (p == null || p.isEmpty()) return null;
+        if (p.getSize() > MAX_PHOTO_BYTES) return "That picture is too big. Please choose a smaller one.";
+        if (typeOf(p.getBytes()) == null) return "Please choose a JPEG, PNG or WebP picture.";
+        return null;
+    }
+
+    private void savePhoto(Item item, MultipartFile p) throws IOException {
+        byte[] bytes = p.getBytes();
+        photos.save(new ItemPhoto(item.getId(), typeOf(bytes), bytes));
+        item.setPhotoVersion(System.currentTimeMillis());
+        items.save(item);
+    }
+
+    // "+ Batch": the new batch of the same product gets the same picture
+    private void copyPhoto(Long fromId, Long uid, Item target) {
+        items.findByIdAndUserId(fromId, uid)
+                .filter(s -> s.getPhotoVersion() != null)
+                .flatMap(s -> photos.findById(s.getId()))
+                .ifPresent(p -> {
+                    photos.save(new ItemPhoto(target.getId(), p.getContentType(), p.getData()));
+                    target.setPhotoVersion(System.currentTimeMillis());
+                    items.save(target);
+                });
     }
 
     // Shows the form again with an error message (what the user typed is kept)
@@ -136,11 +180,16 @@ public class ItemController {
         Long uid = uid(session);
         if (uid == null) return "redirect:/login";
         Item item = new Item();
-        if (from != null) {   // "+ Batch": same product, new delivery. Only the name, category and unit carry over.
+        if (from != null) {   // "+ Batch": same product, new delivery. Name, category, unit and picture carry over.
             items.findByIdAndUserId(from, uid).ifPresent(src -> {
                 item.setName(src.getName());
                 item.setCategory(src.getCategory());
                 item.setUnit(src.getUnit());
+                if (src.getPhotoVersion() != null) {
+                    item.setPhotoVersion(src.getPhotoVersion());
+                    model.addAttribute("copyFrom", src.getId());
+                    model.addAttribute("previewId", src.getId());
+                }
             });
         }
         model.addAttribute("item", item);
@@ -151,12 +200,19 @@ public class ItemController {
     }
 
     @PostMapping("/add")
-    public String add(@ModelAttribute Item form, HttpSession session,
-                      Model model, RedirectAttributes ra) {
+    public String add(@ModelAttribute Item form,
+                      @RequestParam(value = "photo", required = false) MultipartFile photo,
+                      @RequestParam(required = false) Long copyPhotoFrom,
+                      HttpSession session, Model model, RedirectAttributes ra) throws IOException {
         Long uid = uid(session);
         if (uid == null) return "redirect:/login";
         String error = validate(form);
-        if (error != null) return formWithError("Add item", form, error, model);
+        if (error == null) error = photoProblem(photo);
+        if (error != null) {
+            form.setPhotoVersion(null);
+            if (copyPhotoFrom != null) model.addAttribute("copyFrom", copyPhotoFrom);   // keep the "same picture" for the next try
+            return formWithError("Add item", form, error, model);
+        }
         tidy(form);
 
         // Same product, same expiry date, same unit AND same prices: it is the same delivery, so add to that batch.
@@ -167,16 +223,23 @@ public class ItemController {
                         && Objects.equals(x.getCost(), form.getCost())
                         && Objects.equals(x.getSellingPrice(), form.getSellingPrice()))
                 .findFirst().orElse(null);
+        Item saved;
         if (existing != null) {
             existing.setQuantity(Math.round((existing.getQuantity() + form.getQuantity()) * 100) / 100.0);
-            items.save(existing);
+            saved = items.save(existing);
             ra.addFlashAttribute("success", "Added to the existing batch of " + existing.getName() + ".");
         } else {
             form.setId(null);
             form.setUserId(uid);
             form.setStatus("active");
-            items.save(form);
+            form.setPhotoVersion(null);
+            saved = items.save(form);
             ra.addFlashAttribute("success", "Item added.");
+        }
+        if (photo != null && !photo.isEmpty()) {
+            savePhoto(saved, photo);
+        } else if (copyPhotoFrom != null && saved.getPhotoVersion() == null) {
+            copyPhoto(copyPhotoFrom, uid, saved);
         }
         return "redirect:/dashboard";
     }
@@ -195,19 +258,30 @@ public class ItemController {
 
     @PostMapping("/edit/{id}")
     public String edit(@PathVariable Long id, @ModelAttribute Item form,
-                       HttpSession session, Model model, RedirectAttributes ra) {
+                       @RequestParam(value = "photo", required = false) MultipartFile photo,
+                       @RequestParam(defaultValue = "false") boolean removePhoto,
+                       HttpSession session, Model model, RedirectAttributes ra) throws IOException {
         Long uid = uid(session);
         if (uid == null) return "redirect:/login";
         String error = validate(form);
+        if (error == null) error = photoProblem(photo);
         if (error != null) {
             form.setId(id);
+            items.findByIdAndUserId(id, uid).ifPresent(x -> form.setPhotoVersion(x.getPhotoVersion()));
             return formWithError("Edit item", form, error, model);
         }
         tidy(form);
-        items.findByIdAndUserId(id, uid).ifPresent(item -> {
+        Item item = items.findByIdAndUserId(id, uid).orElse(null);
+        if (item != null) {
             item.copyFrom(form);
             items.save(item);
-        });
+            if (removePhoto) {
+                photos.deleteById(item.getId());
+                item.setPhotoVersion(null);
+                items.save(item);
+            }
+            if (photo != null && !photo.isEmpty()) savePhoto(item, photo);
+        }
         ra.addFlashAttribute("success", "Item updated.");
         return "redirect:/dashboard";
     }
@@ -218,6 +292,7 @@ public class ItemController {
         if (uid == null) return "redirect:/login";
         items.findByIdAndUserId(id, uid).ifPresent(item -> {
             events.deleteByItemId(item.getId());      // its sale / waste / donation records go too
+            photos.deleteById(item.getId());          // and its picture
             items.delete(item);
         });
         ra.addFlashAttribute("success", "Item deleted.");

@@ -248,3 +248,23 @@ body{max-width:100%}
 .toprow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .toprow small{color:var(--mute)}
 .sum-line{margin:12px 0 0;font-weight:600}
+
+/* ---------- build 6: round product pictures, camera, even card details ---------- */
+.who{display:flex;gap:12px;align-items:center;min-width:0}
+.thumb{width:48px;height:48px;flex:none;padding:0;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 2px var(--line);overflow:hidden;background:#f1f5f9;cursor:zoom-in}
+.thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.thumb.empty{display:grid;place-items:center;background:#d1fae5;color:var(--p2);font-weight:800;font-size:1.1rem;cursor:default}
+.lightbox{position:fixed;inset:0;display:grid;place-items:center;background:#000000cc;z-index:100;cursor:zoom-out}
+.lightbox img{max-width:92vw;max-height:88vh;border-radius:16px;box-shadow:0 20px 60px #0008}
+.photo-box{display:flex;align-items:center;gap:16px;margin:6px 0 4px}
+.photo-circle{display:grid;place-items:center;flex:none;width:84px;height:84px;overflow:hidden;border-radius:50%;background:#f1f5f9;border:2px dashed #cbd5e1;font-size:1.8rem}
+.photo-circle img{width:100%;height:100%;object-fit:cover}
+.photo-actions{display:flex;flex-wrap:wrap;gap:8px}
+.photo-actions button[hidden]{display:none}
+.camera-modal{position:fixed;inset:0;display:grid;place-items:center;background:#000000cc;z-index:100}
+.camera-modal[hidden]{display:none}
+.camera-box{width:min(92vw,560px);padding:14px;border-radius:16px;background:#fff}
+.camera-box video{display:block;width:100%;border-radius:12px;background:#000}
+.camera-actions{display:flex;gap:8px;margin-top:10px}
+.camera-actions .btn{margin:0}
+.facts{gap:14px 14px}

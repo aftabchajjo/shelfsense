@@ -19,12 +19,12 @@ public class Item {
     private String unit = "pcs";         // pcs, kg or litre
     private Double cost;                 // purchase price per unit: what the shop paid
     private Double sellingPrice;         // MRP: what the customer pays per unit
-    private String location;
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate expiryDate;
     private String status = "active";    // active, or closed when all of it is gone
     private LocalDate closedAt;
     private String seenState;            // alert level the owner has already reviewed
+    private Long photoVersion;           // changes whenever the picture changes (null = no picture)
 
     // 10 -> "10", 2.5 -> "2.5", 0.25 -> "0.25"
     public static String num(double v) {
@@ -75,7 +75,7 @@ public class Item {
     // Copies the fields the user can edit in the form
     public void copyFrom(Item o) {
         name = o.name; category = o.category; quantity = o.quantity; unit = o.unit;
-        cost = o.cost; sellingPrice = o.sellingPrice; location = o.location; expiryDate = o.expiryDate;
+        cost = o.cost; sellingPrice = o.sellingPrice; expiryDate = o.expiryDate;
     }
 
     public Long getId() { return id; }                 public void setId(Long id) { this.id = id; }
@@ -86,9 +86,9 @@ public class Item {
     public String getUnit() { return unit; }           public void setUnit(String unit) { this.unit = unit; }
     public Double getCost() { return cost; }           public void setCost(Double cost) { this.cost = cost; }
     public Double getSellingPrice() { return sellingPrice; } public void setSellingPrice(Double p) { this.sellingPrice = p; }
-    public String getLocation() { return location; }   public void setLocation(String location) { this.location = location; }
     public LocalDate getExpiryDate() { return expiryDate; } public void setExpiryDate(LocalDate d) { this.expiryDate = d; }
     public String getStatus() { return status; }       public void setStatus(String status) { this.status = status; }
     public LocalDate getClosedAt() { return closedAt; } public void setClosedAt(LocalDate closedAt) { this.closedAt = closedAt; }
     public String getSeenState() { return seenState; } public void setSeenState(String s) { this.seenState = s; }
+    public Long getPhotoVersion() { return photoVersion; } public void setPhotoVersion(Long v) { this.photoVersion = v; }
 }
