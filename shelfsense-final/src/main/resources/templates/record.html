@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Record')}"></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<main class="container">
+  <div th:replace="~{fragments :: flash}"></div>
+  <div class="panel">
+    <h2 th:text="${heading}">Record</h2>
+    <p class="hint"><b th:text="${item.name}">Name</b> · <span th:text="${item.quantityText + ' in stock'}">5 pcs in stock</span></p>
+    <form method="post" th:action="@{/record/{id}(id=${item.id})}">
+      <input type="hidden" name="type" th:value="${type}">
+      <label for="quantity" th:text="${item.unit == 'pcs' ? 'How many?' : 'How much (' + item.unitLabel + ')?'}">How many?</label>
+      <select id="quantity" name="quantity" th:if="${item.unit == 'pcs'}">
+        <option th:each="n : ${#numbers.sequence(1, item.quantity.intValue())}" th:value="${n}" th:text="${n}"></option>
+      </select>
+      <input id="quantity" type="number" name="quantity" th:unless="${item.unit == 'pcs'}"
+             min="0.01" step="0.01" th:max="${@money.qty(item.quantity)}" th:value="${@money.qty(item.quantity)}" required>
+      <div th:if="${type == 'SOLD'}">
+        <label for="price">Selling price per unit (₹)</label>
+        <input id="price" type="number" name="price" min="0" step="0.01" th:value="${price}" required>
+        <p class="hint" th:text="${'Purchase price ' + @money.inr(item.cost) + ' per unit. MRP ' + @money.inr(item.mrp) + '. Lower the price here if you sell at a discount.'}"></p>
+      </div>
+      <p class="hint" th:if="${type == 'WASTED'}">Damaged or expired. The loss is counted at your purchase price, even if the item has not expired.</p>
+      <p class="hint" th:if="${type == 'DONATED'}">For charity or personal use. This is not counted as revenue or loss.</p>
+      <button class="btn" type="submit">Confirm</button>
+      <a th:href="@{/dashboard}">Cancel</a>
+    </form>
+  </div>
+</main>
+<footer th:replace="~{fragments :: foot}"></footer>
+</body>
+</html>

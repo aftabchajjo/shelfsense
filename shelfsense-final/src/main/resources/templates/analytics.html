@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Analytics')}"></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<main class="container">
+  <div class="page-head">
+    <div><h1>Analytics</h1><p th:text="${period}">All time</p></div>
+    <div class="range">
+      <a th:href="@{${path}(days=1)}" th:classappend="${days == 1} ? 'on'">1 day</a>
+      <a th:href="@{${path}(days=3)}" th:classappend="${days == 3} ? 'on'">3 days</a>
+      <a th:href="@{${path}(days=7)}" th:classappend="${days == 7} ? 'on'">7 days</a>
+      <a th:href="@{${path}(days=30)}" th:classappend="${days == 30} ? 'on'">1 month</a>
+      <a th:href="@{${path}(days=60)}" th:classappend="${days == 60} ? 'on'">2 months</a>
+      <a th:href="@{${path}}" th:classappend="${days == 0} ? 'on'">All time</a>
+    </div>
+  </div>
+  <div th:replace="~{fragments :: flash}"></div>
+  <div class="tabs">
+    <a th:href="@{/analytics(days=${days})}" th:classappend="${view == 'overview'} ? 'on'">Sales &amp; Stock</a>
+    <a th:href="@{/analytics/donated(days=${days})}" th:classappend="${view == 'donated'} ? 'on'">Donated / Used</a>
+  </div>
+
+  <th:block th:if="${view == 'overview'}">
+    <div class="kpis">
+      <div class="kpi"><span class="ico green">💰</span><div><b th:text="${@money.inr(revenue)}">₹0.00</b><span>Money from sales</span></div></div>
+      <div class="kpi"><span class="ico green">📈</span><div><b th:text="${@money.inr(marginEarned)}">₹0.00</b><span>Margin earned</span></div></div>
+      <div class="kpi"><span class="ico red">📉</span><div><b th:text="${@money.inr(lossValue)}">₹0.00</b><span>Money lost to waste</span></div></div>
+    </div>
+
+    <div class="panel full">
+      <h2>Needs action now</h2>
+      <p class="hint" th:text="'Expired or expiring within ' + ${alertDays} + ' days. This is your stock right now, not the chosen period.'"></p>
+      <p class="hint" th:if="${#lists.isEmpty(atRisk)}">Nothing needs action. Great!</p>
+      <div class="tblwrap" th:unless="${#lists.isEmpty(atRisk)}">
+        <table class="tbl">
+          <thead><tr><th>Product</th><th>Quantity</th><th>Status</th><th>If sold: margin gained</th><th>If not sold: money lost</th></tr></thead>
+          <tbody>
+            <tr th:each="i : ${atRisk}" th:classappend="${i.state}">
+              <td><b th:text="${i.name}">Name</b><span class="tag bat" th:if="${labels.get(i.id) != null}" th:text="${labels.get(i.id)}">b1</span></td>
+              <td th:text="${i.quantityText}">1 pcs</td>
+              <td th:text="${i.dueText}">3 days left</td>
+              <td class="gain" th:text="${@money.inr(i.marginValue)}">₹0.00</td>
+              <td class="lose" th:text="${@money.inr(i.value)}">₹0.00</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="sum-line" th:unless="${#lists.isEmpty(atRisk)}"
+         th:text="${'Sell everything here and you gain ' + @money.inr(riskGain) + '. Sell nothing and you lose ' + @money.inr(riskLoss) + '.'}"></p>
+    </div>
+
+    <div class="two">
+      <div class="panel full">
+        <h2>Best margin makers</h2>
+        <p class="hint" th:text="${period}">All time</p>
+        <p class="hint" th:if="${#lists.isEmpty(bestMargin)}">Nothing sold in this period yet.</p>
+        <div class="toprow" th:each="r : ${bestMargin}">
+          <span><b th:text="${r['name']}">Name</b><br><small th:text="${r['qty'] + ' sold'}">1 pcs sold</small></span>
+          <b class="gain" th:text="${@money.inr(r['amount'])}">₹0.00</b>
+        </div>
+      </div>
+      <div class="panel full">
+        <h2>Most wasted</h2>
+        <p class="hint" th:text="${period}">All time</p>
+        <p class="hint" th:if="${#lists.isEmpty(mostWasted)}">Nothing wasted in this period. Great!</p>
+        <div class="toprow" th:each="r : ${mostWasted}">
+          <span><b th:text="${r['name']}">Name</b><br><small th:text="${r['qty'] + ' wasted'}">1 pcs wasted</small></span>
+          <b class="lose" th:text="${@money.inr(r['amount'])}">₹0.00</b>
+        </div>
+      </div>
+    </div>
+  </th:block>
+
+  <th:block th:if="${view == 'donated'}">
+    <div class="kpis">
+      <div class="kpi"><span class="ico dark">🎁</span><div><b th:text="${donatedCount}">0</b><span>Donated / used entries</span></div></div>
+      <div class="kpi"><span class="ico dark">₹</span><div><b th:text="${@money.inr(donatedValue)}">₹0.00</b><span>Value at purchase price</span></div></div>
+    </div>
+    <p class="hint">Charity and personal use. None of this is counted as revenue, margin or loss.</p>
+  </th:block>
+
+  <div class="panel full">
+    <div class="head-split">
+      <h2 th:text="${view == 'donated'} ? 'Donated / Used history' : 'History'">History</h2>
+      <a class="act" th:unless="${#lists.isEmpty(rows)}"
+         th:href="@{/analytics/export(days=${days},view=${view})}">Export CSV</a>
+    </div>
+    <p class="hint" th:if="${#lists.isEmpty(rows)}">Nothing recorded in this period. Use Sold, Wasted or Donated / Used on the Inventory page.</p>
+    <div class="tblwrap" th:unless="${#lists.isEmpty(rows)}">
+      <table class="tbl">
+        <thead><tr><th>Date</th><th>Product</th><th>Type</th><th>Quantity</th><th>Amount</th><th></th></tr></thead>
+        <tbody>
+          <tr th:each="e : ${rows}">
+            <td th:text="${e.eventDate}">2026-01-01</td>
+            <td th:text="${e.itemName}">Product</td>
+            <td th:text="${e.label}">Sold</td>
+            <td th:text="${e.quantityText}">1 pcs</td>
+            <td th:text="${e.amountText}">₹0</td>
+            <td>
+              <form method="post" th:action="@{/analytics/undo/{id}(id=${e.id})}" style="margin:0">
+                <input type="hidden" name="view" th:value="${view}">
+                <button class="act link" type="submit"
+                        data-confirm="Undo this record? The quantity goes back into your stock.">Undo</button>
+              </form>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+<footer th:replace="~{fragments :: foot}"></footer>
+</body>
+</html>

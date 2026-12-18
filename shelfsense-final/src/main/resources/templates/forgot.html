@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Reset password')}"></head>
+<body>
+<div class="auth">
+  <aside th:replace="~{fragments :: authside}"></aside>
+  <main class="auth-main">
+    <a class="about-corner" th:href="@{/about}">About</a>
+    <div class="auth-card">
+      <h2>Reset password</h2>
+      <p class="sub" th:unless="${question}">Enter your account email to see your security question.</p>
+      <p class="sub" th:if="${question}">Answer your security question to choose a new password.</p>
+      <div th:replace="~{fragments :: flash}"></div>
+      <form method="post" th:action="@{/forgot}" th:unless="${question}">
+        <label for="email">Email</label>
+        <input id="email" type="email" name="email" autocomplete="off" autocapitalize="none"
+               spellcheck="false" placeholder="you@yourshop.com" required>
+        <button class="btn" type="submit">Continue</button>
+      </form>
+      <form method="post" th:action="@{/reset}" th:if="${question}" autocomplete="off">
+        <label for="answer" th:text="${question}">Question</label>
+        <input id="answer" type="text" name="answer" autocomplete="off" placeholder="Your answer" required>
+        <label for="newPassword">New password</label>
+        <div class="pw-wrap">
+          <input id="newPassword" type="password" name="newPassword" autocomplete="new-password"
+                 placeholder="Choose a new password" required>
+          <button type="button" class="pw-toggle" hidden>Show</button>
+        </div>
+        <p class="rules">At least 8 characters, with a letter and a number.</p>
+        <button class="btn" type="submit">Change password</button>
+      </form>
+      <p class="auth-foot"><a th:href="@{/login}">← Back to login</a></p>
+    </div>
+  </main>
+</div>
+</body>
+</html>
