@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Settings')}"></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<main class="container">
+  <div class="page-head"><div><h1>Settings</h1><p>Your account and password recovery.</p></div></div>
+  <div th:replace="~{fragments :: flash}"></div>
+  <div class="panel">
+    <h2>Account</h2>
+    <p class="hint">Shop: <b th:text="${user.shopName}">Shop</b> · <span th:text="${user.email}">email</span></p>
+    <hr>
+    <form method="post" th:action="@{/settings/password}">
+      <h2>Change password</h2>
+      <label for="currentPassword">Current password</label>
+      <div class="pw-wrap">
+        <input id="currentPassword" type="password" name="currentPassword" autocomplete="current-password" required>
+        <button type="button" class="pw-toggle" hidden>Show</button>
+      </div>
+      <label for="newPassword">New password</label>
+      <div class="pw-wrap">
+        <input id="newPassword" type="password" name="newPassword" autocomplete="new-password" required>
+        <button type="button" class="pw-toggle" hidden>Show</button>
+      </div>
+      <p class="rules">At least 8 characters, with a letter and a number.</p>
+      <button class="btn" type="submit">Update password</button>
+    </form>
+    <hr>
+    <form method="post" th:action="@{/settings/recovery}" autocomplete="off">
+      <h2>Password recovery</h2>
+      <p class="hint" th:if="${user.securityQuestion == null}">⚠ No recovery question set yet. Add one so you can reset your password if you forget it.</p>
+      <label for="question">Security question</label>
+      <select id="question" name="question">
+        <option th:each="q : ${questions}" th:value="${q}" th:text="${q}" th:selected="${q == user.securityQuestion}"></option>
+      </select>
+      <label for="answer">Answer</label>
+      <input id="answer" type="text" name="answer" autocomplete="off" placeholder="Your answer" required>
+      <label for="rcp">Current password (to confirm it is you)</label>
+      <div class="pw-wrap">
+        <input id="rcp" type="password" name="currentPassword" autocomplete="current-password" required>
+        <button type="button" class="pw-toggle" hidden>Show</button>
+      </div>
+      <button class="btn" type="submit">Save recovery question</button>
+    </form>
+  </div>
+</main>
+<footer th:replace="~{fragments :: foot}"></footer>
+</body>
+</html>
