@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Notifications')}"></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<main class="container">
+  <div class="page-head">
+    <div><h1>Notifications</h1><p>Items that are expired or expire within 3 days. Click Review to mark an alert as read.</p></div>
+    <a class="btn wa" th:if="${waAlerts != null}" th:href="${waAlerts}" target="_blank" rel="noopener">Share expiry list on WhatsApp</a>
+  </div>
+  <div th:replace="~{fragments :: flash}"></div>
+
+  <div class="empty" th:if="${#lists.isEmpty(alerts)}">
+    <div class="big">🎉</div>
+    <h3>All clear</h3>
+    <p>Nothing is expired or expiring in the next 3 days.</p>
+  </div>
+  <div class="notice" th:each="i : ${alerts}"
+       th:classappend="${i.state + (newIds.contains(i.id) ? ' new' : ' read')}">
+    <span class="ico" th:classappend="${i.state == 'expired' ? 'red' : 'amber'}" th:text="${i.state == 'expired' ? '⛔' : '⏳'}">⏳</span>
+    <div>
+      <b><span th:text="${i.name}">Name</span><span class="newpill" th:if="${newIds.contains(i.id)}">New</span></b>
+      <span class="msg" th:text="${i.dueText + ' · ' + i.quantityText + ' · ' + @money.inr(i.value)}"></span>
+    </div>
+    <form method="post" th:action="@{/notifications/review/{id}(id=${i.id})}" style="margin:0">
+      <button class="act ok" type="submit">Review</button>
+    </form>
+  </div>
+</main>
+<footer th:replace="~{fragments :: foot}"></footer>
+</body>
+</html>
