@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Inventory')}"></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<main class="container">
+  <div class="page-head">
+    <div>
+      <h1>Inventory</h1>
+      <p th:text="${category != '' ? 'Showing ' + category + ' stock' : 'Keep an eye on what is about to expire.'}"></p>
+    </div>
+    <div class="head-actions">
+      <button class="btn outline" type="button" id="topScanBtn">📷 Scan Barcode</button>
+      <a class="btn" th:href="@{/add}">+ Add item</a>
+    </div>
+  </div>
+
+  <div th:replace="~{fragments :: flash}"></div>
+  <div class="flash error" th:if="${counts['expired'] > 0 or counts['soon'] > 0}"
+       th:text="'⚠ ' + ${counts['expired']} + ' expired and ' + ${counts['soon']} + ' expiring within ' + ${alertDays} + ' days.'"></div>
+
+  <!-- Click a box to filter. Click the same box again to go back. -->
+  <div class="kpis counts">
+    <a class="kpi" th:classappend="${filter == 'expired'} ? 'active'"
+       th:href="${filter == 'expired'} ? @{/dashboard(q=${q},category=${category},sort=${sort})} : @{/dashboard(filter='expired',q=${q},category=${category},sort=${sort})}">
+      <span class="ico red">⛔</span><div><b th:text="${counts['expired']}">0</b><span>Expired</span></div></a>
+    <a class="kpi" th:classappend="${filter == 'soon'} ? 'active'"
+       th:href="${filter == 'soon'} ? @{/dashboard(q=${q},category=${category},sort=${sort})} : @{/dashboard(filter='soon',q=${q},category=${category},sort=${sort})}">
+      <span class="ico amber">⏳</span><div><b th:text="${counts['soon']}">0</b><span>Expiring soon</span></div></a>
+    <a class="kpi" th:classappend="${filter == 'fresh'} ? 'active'"
+       th:href="${filter == 'fresh'} ? @{/dashboard(q=${q},category=${category},sort=${sort})} : @{/dashboard(filter='fresh',q=${q},category=${category},sort=${sort})}">
+      <span class="ico green">✅</span><div><b th:text="${counts['fresh']}">0</b><span>Fresh</span></div></a>
+  </div>
+  <div class="kpis values">
+    <a class="kpi value center" th:classappend="${filter == 'stock'} ? 'active'"
+       th:href="${filter == 'stock'} ? @{/dashboard(q=${q},category=${category},sort=${sort})} : @{/dashboard(filter='stock',q=${q},category=${category},sort=${sort})}">
+      <span class="ico dark">📦</span>
+      <small th:text="${(category != '' ? category + ' stock' : 'All stock') + ' · MRP'}">All stock · MRP</small>
+      <b id="kpiTotalMrp" th:text="${@money.inr(totalMrp)}">₹0.00</b>
+      <em>If sold, margin <strong class="gain" th:text="${@money.inr(totalMargin)}">₹0.00</strong>
+        <span class="tip" th:title="${'You paid ' + @money.inr(totalPaid) + ' for this stock'}">ⓘ</span></em></a>
+    <a class="kpi value center risk" th:classappend="${filter == 'risk'} ? 'active'"
+       th:href="${filter == 'risk'} ? @{/dashboard(q=${q},category=${category},sort=${sort})} : @{/dashboard(filter='risk',q=${q},category=${category},sort=${sort})}">
+      <span class="ico red">⚠️</span>
+      <small th:text="${(category != '' ? category + ' at risk' : 'Stock at risk') + ' (' + alertDays + ' days) · MRP'}">Stock at risk · MRP</small>
+      <b id="kpiRiskMrp" th:text="${@money.inr(riskMrp)}">₹0.00</b>
+      <em>If not sold, margin lost <strong class="lose" th:text="${@money.inr(riskMargin)}">₹0.00</strong>
+        <span class="tip" th:title="${'You paid ' + @money.inr(riskPaid) + ' for this stock'}">ⓘ</span></em></a>
+  </div>
+
+  <div class="cats">
+    <a th:classappend="${category == ''} ? 'on'" th:href="@{/dashboard(filter=${filter},q=${q},sort=${sort})}">All</a>
+    <a th:each="c : ${categories}" th:text="${c}" th:classappend="${c == category} ? 'on'"
+       th:href="${c == category} ? @{/dashboard(filter=${filter},q=${q},sort=${sort})} : @{/dashboard(category=${c},filter=${filter},q=${q},sort=${sort})}">Dairy</a>
+  </div>
+
+  <form class="toolbar" method="get" th:action="@{/dashboard}" id="dashToolbar">
+    <div class="search-wrap">
+      <input type="text" id="dashSearchInput" name="q" th:value="${q}" placeholder="Search item, barcode or location... ( / )">
+      <button type="button" class="search-clear" id="searchClearBtn" aria-label="Clear search"
+              th:hidden="${q == null or q == ''}">✕</button>
+      <input type="hidden" name="category" th:value="${category}">
+      <input type="hidden" name="filter" th:value="${filter}">
+    </div>
+    <div class="toolbar-btns">
+      <button class="btn" type="submit">Search</button>
+      <button class="btn outline" type="button" id="dashScanBtn">📷 Scan</button>
+    </div>
+    <div class="toolbar-meta">
+      <select name="sort" aria-label="Sort items" onchange="this.form.submit()">
+        <option value="expiry" th:selected="${sort == 'expiry'}">Sort: Expiring soonest</option>
+        <option value="risk" th:selected="${sort == 'risk'}">Sort: Highest MRP value</option>
+        <option value="newest" th:selected="${sort == 'newest'}">Sort: Recently added</option>
+        <option value="name" th:selected="${sort == 'name'}">Sort: Name A–Z</option>
+      </select>
+      <div class="view-switch" role="group" aria-label="View mode">
+        <button type="button" data-mode="detailed" th:classappend="${viewMode != 'quick'} ? 'on'">Detailed</button>
+        <button type="button" data-mode="quick" th:classappend="${viewMode == 'quick'} ? 'on'">Quick</button>
+      </div>
+    </div>
+  </form>
+
+  <div class="empty" th:if="${#lists.isEmpty(items)}">
+    <div class="big">🛒</div>
+    <h3>No items to show</h3>
+    <p>Try another filter, or add a product.</p>
+    <a class="btn" th:href="@{/add}">+ Add item</a>
+  </div>
+
+  <div class="grid" id="itemGrid" th:classappend="${viewMode == 'quick'} ? 'quick-grid'">
+    <div class="card" th:each="i : ${items}" th:classappend="${i.state}"
+         th:attr="data-id=${i.id},data-barcode=${i.barcode},data-location=${i.location}">
+      <div class="card-status-row">
+        <div class="card-tags">
+          <span class="tag" th:text="${i.category}">Category</span>
+          <span class="tag loc" th:if="${i.location != null and !i.location.isEmpty()}" th:text="'📍 ' + ${i.location}">Fridge</span>
+          <span class="tag bat" th:if="${batchLabels.get(i.id) != null}" th:text="${batchLabels.get(i.id)}">b1</span>
+        </div>
+        <span class="pill" th:classappend="${i.state}" th:text="${i.dueText}">3 days left</span>
+      </div>
+
+      <div class="card-top">
+        <div class="who">
+          <button type="button" class="thumb" th:if="${i.photoVersion != null}" aria-label="Show picture">
+            <img th:src="@{/photo/{id}(id=${i.id},v=${i.photoVersion})}" alt="">
+          </button>
+          <span class="thumb empty" th:unless="${i.photoVersion != null}"
+                th:text="${#strings.toUpperCase(#strings.substring(i.name,0,1))}">M</span>
+          <div class="who-text">
+            <h3 th:text="${i.name}" th:title="${i.name}">Name</h3>
+            <span class="q-meta" th:text="${i.quantityText + ' · Exp: ' + i.expiryDate}">1 pcs</span>
+          </div>
+        </div>
+        <div class="q-quick-acts">
+          <a class="act link" th:href="@{/edit/{id}(id=${i.id})}" title="Edit">Edit</a>
+        </div>
+      </div>
+
+      <div class="facts">
+        <div><small>Quantity</small><span th:text="${i.quantityText}">1 pcs</span></div>
+        <div><small>Expiry date</small><span th:text="${i.expiryDate}">2026-01-01</span></div>
+        <div><small>MRP</small><span th:text="${@money.inr(i.mrpValue)}">₹0.00</span><em th:text="${@money.inr(i.mrp) + ' each'}">₹0.00 each</em></div>
+        <div><small>Margin</small><span th:classappend="${i.state == 'fresh'} ? 'gain' : 'lose'" th:text="${@money.inr(i.marginValue)}">₹0.00</span><em th:text="${@money.inr(i.unitMargin) + ' each'}">₹0.00 each</em></div>
+      </div>
+
+      <div class="acts">
+        <button type="button" class="act ok js-open-drawer"
+                th:attr="data-id=${i.id},data-type='SOLD',data-max=${i.quantity},data-step=${i.unit == 'pcs' ? '1' : '0.01'},data-mrp=${i.mrp},data-unit=${i.unitLabel}">Sold</button>
+        <button type="button" class="act bad js-open-drawer"
+                th:attr="data-id=${i.id},data-type='WASTED',data-max=${i.quantity},data-step=${i.unit == 'pcs' ? '1' : '0.01'},data-mrp=${i.mrp},data-unit=${i.unitLabel}">Wasted</button>
+        <button type="button" class="act info js-open-drawer"
+                th:attr="data-id=${i.id},data-type='DONATED',data-max=${i.quantity},data-step=${i.unit == 'pcs' ? '1' : '0.01'},data-mrp=${i.mrp},data-unit=${i.unitLabel}">Donated / Used</button>
+        <button type="button" class="act js-open-drawer"
+                th:attr="data-id=${i.id},data-type='RESTOCK',data-max='99999',data-step=${i.unit == 'pcs' ? '1' : '0.01'},data-mrp=${i.mrp},data-unit=${i.unitLabel}">+ Restock</button>
+        <a class="act" th:href="@{/add(from=${i.id})}">+ Batch</a>
+      </div>
+
+      <!-- Inline action drawer (Sold / Wasted / Donated / Restock right inside the card, no separate popup page) -->
+      <div class="inline-drawer" th:id="'drawer-' + ${i.id}" hidden>
+        <form method="post" th:action="@{/record/{id}(id=${i.id})}" class="js-drawer-form">
+          <input type="hidden" name="type" value="SOLD">
+          <input type="hidden" name="q" th:value="${q}">
+          <input type="hidden" name="category" th:value="${category}">
+          <input type="hidden" name="filter" th:value="${filter}">
+          <input type="hidden" name="sort" th:value="${sort}">
+          <div class="drawer-head">
+            <b class="js-drawer-title">Record Sold</b>
+            <button type="button" class="act link js-close-drawer">✕</button>
+          </div>
+          <div class="drawer-fields">
+            <div>
+              <label>Qty (<span class="js-drawer-unit">pcs</span>)</label>
+              <input type="number" name="quantity" class="js-drawer-qty" min="0.01" step="1" required>
+            </div>
+            <div class="js-drawer-price-wrap">
+              <label>Price each (₹)</label>
+              <input type="number" name="price" class="js-drawer-price" min="0" step="0.01">
+            </div>
+          </div>
+          <div class="drawer-foot">
+            <button type="button" class="act link js-qty-all">All</button>
+            <button type="button" class="act link js-qty-ten" hidden>+10</button>
+            <button type="submit" class="btn js-drawer-submit">Confirm</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="acts2">
+        <a class="act link" th:href="@{/edit/{id}(id=${i.id})}">Edit</a>
+        <form method="post" th:action="@{/delete/{id}(id=${i.id})}" style="display:inline;margin:0">
+          <button class="act link" type="submit"
+                  data-confirm="Delete this item? Its sold, wasted and donated records will be removed from analytics too.">Delete</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div th:replace="~{fragments :: barcodeModal}"></div>
+</main>
+<footer th:replace="~{fragments :: foot}"></footer>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Settings')}"></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<main class="container">
+  <div class="page-head"><div><h1>Settings</h1><p>Customize alerts, inventory view, and account security.</p></div></div>
+  <div th:replace="~{fragments :: flash}"></div>
+  <div class="panel">
+    <h2>Account</h2>
+    <p class="hint">Shop: <b th:text="${user.shopName}">Shop</b> · <span th:text="${user.email}">email</span></p>
+    <hr>
+    <form method="post" th:action="@{/settings/theme}">
+      <h2>App Theme &amp; Display Mode</h2>
+      <p class="hint">Pick a color theme and switch between Light or Dark mode.</p>
+      <label for="displayModeSelect">Display mode</label>
+      <select id="displayModeSelect">
+        <option value="light">☀️ Light Mode</option>
+        <option value="dark">🌙 Dark Mode</option>
+      </select>
+      <label for="themeColor">Color palette</label>
+      <select id="themeColor" name="themeColor">
+        <option th:each="entry : ${themeOptions}" th:value="${entry.key}" th:text="${entry.value}"
+                th:selected="${entry.key == user.themeColor}">Emerald Green &amp; White</option>
+      </select>
+      <button class="btn" type="submit">Save theme</button>
+    </form>
+    <hr>
+    <form method="post" th:action="@{/settings/view-mode}">
+      <h2>Default Inventory View</h2>
+      <p class="hint">Choose how items appear when you log in. You can also switch anytime on the Inventory page.</p>
+      <label for="viewMode">Layout style</label>
+      <select id="viewMode" name="viewMode">
+        <option value="detailed" th:selected="${user.viewMode != 'quick'}">Detailed View (Full info &amp; prices)</option>
+        <option value="quick" th:selected="${user.viewMode == 'quick'}">Quick View (Compact cards &amp; fast scanning)</option>
+      </select>
+      <button class="btn" type="submit">Save view preference</button>
+    </form>
+    <hr>
+    <form method="post" th:action="@{/settings/alerts}">
+      <h2>Expiry warning window</h2>
+      <p class="hint">Choose how many days before expiry items turn yellow and appear in Alerts.</p>
+      <label for="alertDays">Warn me before expiry</label>
+      <select id="alertDays" name="alertDays">
+        <option th:each="d : ${alertOptions}" th:value="${d}" th:text="${d + ' days before expiry'}"
+                th:selected="${d == user.alertDays}">3 days before expiry</option>
+      </select>
+      <button class="btn" type="submit">Save warning days</button>
+    </form>
+    <hr>
+    <form method="post" th:action="@{/settings/password}">
+      <h2>Change password</h2>
+      <label for="currentPassword">Current password</label>
+      <div class="pw-wrap">
+        <input id="currentPassword" type="password" name="currentPassword" autocomplete="current-password" required>
+        <button type="button" class="pw-toggle" hidden>Show</button>
+      </div>
+      <label for="newPassword">New password</label>
+      <div class="pw-wrap">
+        <input id="newPassword" type="password" name="newPassword" autocomplete="new-password" required>
+        <button type="button" class="pw-toggle" hidden>Show</button>
+      </div>
+      <p class="rules">At least 8 characters, with a letter and a number.</p>
+      <button class="btn" type="submit">Update password</button>
+    </form>
+    <hr>
+    <form method="post" th:action="@{/settings/recovery}" autocomplete="off">
+      <h2>Password recovery</h2>
+      <p class="hint" th:if="${user.securityQuestion == null}">⚠ No recovery question set yet. Add one so you can reset your password if you forget it.</p>
+      <label for="question">Security question</label>
+      <select id="question" name="question">
+        <option th:each="q : ${questions}" th:value="${q}" th:text="${q}" th:selected="${q == user.securityQuestion}"></option>
+      </select>
+      <label for="answer">Answer</label>
+      <input id="answer" type="text" name="answer" autocomplete="off" placeholder="Your answer" required>
+      <label for="rcp">Current password (to confirm it is you)</label>
+      <div class="pw-wrap">
+        <input id="rcp" type="password" name="currentPassword" autocomplete="current-password" required>
+        <button type="button" class="pw-toggle" hidden>Show</button>
+      </div>
+      <button class="btn" type="submit">Save recovery question</button>
+    </form>
+  </div>
+</main>
+<footer th:replace="~{fragments :: foot}"></footer>
+</body>
+</html>

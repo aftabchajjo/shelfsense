@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Notifications')}"></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<main class="container">
+  <div class="page-head">
+    <div>
+      <h1>Notifications</h1>
+      <p th:text="${'Items expired or expiring within ' + alertDays + ' days · At risk: ' + @money.inr(riskValue)}"></p>
+    </div>
+    <div class="head-actions">
+      <form method="post" th:action="@{/notifications/review-all}" th:if="${unreadCount > 0}" style="margin:0">
+        <button class="btn outline" type="submit">✓ Read all (<span th:text="${unreadCount}">0</span>)</button>
+      </form>
+      <a class="btn outline" th:if="${allCount > 0}" th:href="@{/notifications/export}">Export CSV</a>
+      <a class="btn wa" th:if="${waAlerts != null}" th:href="${waAlerts}" target="_blank" rel="noopener">Share on WhatsApp</a>
+    </div>
+  </div>
+  <div th:replace="~{fragments :: flash}"></div>
+
+  <div class="tabs" th:if="${allCount > 0}">
+    <a th:href="@{/notifications(tab='all')}" th:classappend="${tab == 'all'} ? 'on'" th:text="'All (' + ${allCount} + ')'">All</a>
+    <a th:href="@{/notifications(tab='unread')}" th:classappend="${tab == 'unread'} ? 'on'" th:text="'Unread (' + ${unreadCount} + ')'">Unread</a>
+    <a th:href="@{/notifications(tab='expired')}" th:classappend="${tab == 'expired'} ? 'on'" th:text="'Expired (' + ${expiredCount} + ')'">Expired</a>
+    <a th:href="@{/notifications(tab='soon')}" th:classappend="${tab == 'soon'} ? 'on'" th:text="'Expiring soon (' + ${soonCount} + ')'">Soon</a>
+  </div>
+
+  <div class="empty" th:if="${#lists.isEmpty(alerts)}">
+    <div class="big">🎉</div>
+    <h3>All clear</h3>
+    <p th:text="${tab == 'all' ? 'Nothing is expired or expiring in the next ' + alertDays + ' days.' : 'No alerts in this tab.'}"></p>
+  </div>
+
+  <div class="notice" th:each="i : ${alerts}"
+       th:classappend="${i.state + (newIds.contains(i.id) ? ' new' : ' read')}">
+    <span class="ico" th:classappend="${i.state == 'expired' ? 'red' : 'amber'}" th:text="${i.state == 'expired' ? '⛔' : '⏳'}">⏳</span>
+    <div class="notice-body">
+      <b><span th:text="${i.name}">Name</span><span class="newpill" th:if="${newIds.contains(i.id)}">New</span></b>
+      <span class="msg" th:text="${i.dueText + ' · ' + i.quantityText + ' · MRP ' + @money.inr(i.mrpValue)}"></span>
+    </div>
+    <div class="notice-acts">
+      <a class="act bad" th:href="@{/record/{id}(id=${i.id},type='WASTED')}">Wasted</a>
+      <form method="post" th:action="@{/notifications/review/{id}(id=${i.id})}" style="margin:0">
+        <button class="act ok" type="submit" th:text="${newIds.contains(i.id) ? 'Review' : 'View'}">Review</button>
+      </form>
+    </div>
+  </div>
+</main>
+<footer th:replace="~{fragments :: foot}"></footer>
+</body>
+</html>

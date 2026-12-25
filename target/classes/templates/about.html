@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('About')}"></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<main class="container">
+  <div class="page-head">
+    <div><h1>About ShelfSense</h1><p>Smart expiry tracking for shops.</p></div>
+  </div>
+  <div class="panel full about">
+    <h2>What is ShelfSense?</h2>
+    <p>ShelfSense is a mobile-ready web app (and installable PWA) built to help retail shops track shelf life, cut food waste, and protect store profits.</p>
+
+    <h2>The problem</h2>
+    <p>Shops lose money every day when products expire before anyone notices. Checking dates by hand in a notebook is slow, and it is easy to miss something.</p>
+
+    <h2>What you can do</h2>
+    <ul>
+      <li><strong>Camera Barcode Scanner:</strong> Scan product barcodes with your phone or webcam to auto-fill product name, category, and photo via shop memory or Open Food Facts.</li>
+      <li><strong>Quick View &amp; Detailed View:</strong> Switch between compact scannable rows and full price/margin cards — ShelfSense remembers your preference on every login.</li>
+      <li><strong>Category &amp; Risk Totals:</strong> Filter by category or search, and instantly see total MRP value and stock at risk for that selection.</li>
+      <li><strong>Instant -1 Sold &amp; Stock Actions:</strong> Deduct sold items in one tap without reloading, or record Sold, Wasted, and Donated / Used quantities.</li>
+      <li><strong>Custom Expiry Alerts &amp; Read All:</strong> Set your own warning window (3–30 days), filter unread/expired alerts, mark all as read, export CSV, or share on WhatsApp.</li>
+      <li><strong>Shelf / Location &amp; Batches:</strong> Tag items by shelf (Fridge, Rack A, Counter) and track batches (b1, b2, b3) by expiry date.</li>
+      <li><strong>Dark Mode &amp; Mobile Navigation:</strong> Comfortable day or night theme with a one-thumb mobile bottom bar.</li>
+    </ul>
+
+    <h2>Who is it for?</h2>
+    <p>Shop owners and their staff: local general stores, dairy shops, fruit and vegetable vendors, local marts and supermarkets. Every shop account is completely isolated so each store sees only its own data.</p>
+
+    <h2>Built by</h2>
+    <p>ShelfSense is a college project titled "Food Waste Reduction &amp; Expiry Management System", built by:</p>
+    <ul>
+      <li>Aftab C - CSE student</li>
+      <li>Chandrashekhar S H - CSE student</li>
+      <li>Dadapeer M - CSE student</li>
+    </ul>
+    <p>
+      <span class="tag">Java 17</span><span class="tag">Spring Boot</span><span class="tag">Spring Security</span>
+      <span class="tag">Thymeleaf</span><span class="tag">PostgreSQL</span><span class="tag">H2 database</span>
+      <span class="tag">HTML / CSS / JS</span><span class="tag">PWA</span>
+    </p>
+  </div>
+</main>
+<footer th:replace="~{fragments :: foot}"></footer>
+</body>
+</html>

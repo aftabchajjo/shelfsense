@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Notes')}"></head>
+<body>
+<header th:replace="~{fragments :: nav}"></header>
+<main class="container">
+  <div class="page-head">
+    <div>
+      <h1 th:text="'Notes · ' + ${todayLabel}">Notes</h1>
+      <p>Plan upcoming deliveries, track received stock, or keep a daily shop checklist.</p>
+    </div>
+    <div class="head-actions">
+      <form method="post" th:action="@{/notes/clear-done}" th:if="${doneCount > 0}" style="margin:0">
+        <button class="btn outline" type="submit">Clear completed (<span th:text="${doneCount}">0</span>)</button>
+      </form>
+    </div>
+  </div>
+  <div th:replace="~{fragments :: flash}"></div>
+
+  <div class="panel full note-panel">
+    <form method="post" th:action="@{/notes/add}" class="note-add-form">
+      <input type="hidden" name="scope" th:value="${scope}">
+      <div class="note-input-main">
+        <label for="noteTitle">Item / Note</label>
+        <input id="noteTitle" type="text" name="title" placeholder="e.g. Receive 20 crates Amul Milk, Check Rack A..." required>
+      </div>
+      <div>
+        <label for="noteDate">Date</label>
+        <input id="noteDate" type="date" name="noteDate" th:value="${selectedDate}" min="2020-01-01" max="2099-12-31" required>
+      </div>
+      <div>
+        <label for="noteType">Type</label>
+        <select id="noteType" name="noteType">
+          <option value="FUTURE">Future / Order</option>
+          <option value="RECEIVED">Received</option>
+          <option value="TASK">Daily Task</option>
+        </select>
+      </div>
+      <div class="note-add-btn">
+        <button class="btn" type="submit">+ Add Note</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="note-filters">
+    <div class="tabs" style="margin:0">
+      <a th:href="@{/notes}" th:classappend="${scope == 'all'} ? 'on'" th:text="'All (' + ${allCount} + ')'">All</a>
+      <a th:href="@{/notes(scope='today')}" th:classappend="${scope == 'today'} ? 'on'">Today</a>
+      <a th:href="@{/notes(scope='upcoming')}" th:classappend="${scope == 'upcoming'} ? 'on'">Upcoming</a>
+    </div>
+    <form method="get" th:action="@{/notes}" class="note-date-filter">
+      <input type="date" id="noteFilterDate" name="date" th:value="${filterDate}" min="2020-01-01" max="2099-12-31" aria-label="Filter by date">
+      <button type="submit" class="btn outline">Go</button>
+      <a class="btn outline" th:if="${filterDate != null}" th:href="@{/notes}">Reset</a>
+    </form>
+  </div>
+
+  <div class="marked-dates" th:if="${!#lists.isEmpty(markedDates)}">
+    <span class="marked-label">Days with notes:</span>
+    <a th:each="d : ${markedDates}" class="date-pill"
+       th:classappend="${d['selected']} ? 'on'"
+       th:href="@{/notes(date=${d['iso']})}">
+      <span class="dp-dot"></span>
+      <span th:text="${d['label']}">25 Dec</span>
+      <b th:text="${d['count']}">1</b>
+    </a>
+  </div>
+
+  <div class="empty" th:if="${#lists.isEmpty(notes)}">
+    <div class="big">📝</div>
+    <h3>No notes for this view</h3>
+    <p>Add a delivery reminder or daily checklist item above.</p>
+  </div>
+
+  <div class="note-list" th:unless="${#lists.isEmpty(notes)}">
+    <div class="notice note-row" th:each="n : ${notes}" th:classappend="${n.done} ? 'done'">
+      <form method="post" th:action="@{/notes/toggle/{id}(id=${n.id})}" style="margin:0">
+        <input type="hidden" name="filterDate" th:value="${filterDate}">
+        <input type="hidden" name="scope" th:value="${scope}">
+        <button type="submit" class="note-chk" th:classappend="${n.done} ? 'checked'"
+                th:aria-label="${n.done ? 'Mark incomplete' : 'Mark complete'}"
+                th:text="${n.done ? '✓' : ''}"></button>
+      </form>
+      <div class="notice-body">
+        <b class="note-title" th:text="${n.title}">Title</b>
+        <div class="note-meta">
+          <span class="tag" th:text="${n.noteDate}">2026-12-25</span>
+          <span class="tag" th:classappend="${n.noteType == 'RECEIVED' ? 'ok' : n.noteType == 'FUTURE' ? 'loc' : 'bat'}"
+                th:text="${n.noteType == 'RECEIVED' ? 'Received' : n.noteType == 'FUTURE' ? 'Future / Order' : 'Task'}">Future</span>
+        </div>
+      </div>
+      <form method="post" th:action="@{/notes/delete/{id}(id=${n.id})}" style="margin:0">
+        <input type="hidden" name="filterDate" th:value="${filterDate}">
+        <input type="hidden" name="scope" th:value="${scope}">
+        <button type="submit" class="act link" aria-label="Delete note">Delete</button>
+      </form>
+    </div>
+  </div>
+</main>
+<footer th:replace="~{fragments :: foot}"></footer>
+</body>
+</html>
