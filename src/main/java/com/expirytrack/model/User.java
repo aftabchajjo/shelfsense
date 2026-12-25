@@ -51,10 +51,10 @@ public class User {
     public void setAlertDays(Integer d) { this.alertDays = (d == null || d < 1) ? 3 : d; }
     public String getViewMode() { return "quick".equals(viewMode) ? "quick" : "detailed"; }
     public void setViewMode(String m) { this.viewMode = "quick".equals(m) ? "quick" : "detailed"; }
-    public String getThemeColor() {
-        return List.of("emerald", "purple", "blue", "amber", "slate").contains(themeColor) ? themeColor : "emerald";
+   public String getThemeColor() {
+        return themeColor != null && List.of("emerald", "purple", "blue", "amber", "slate").contains(themeColor) ? themeColor : "emerald";
     }
     public void setThemeColor(String c) {
-        this.themeColor = List.of("emerald", "purple", "blue", "amber", "slate").contains(c) ? c : "emerald";
+        this.themeColor = c != null && List.of("emerald", "purple", "blue", "amber", "slate").contains(c) ? c : "emerald";
     }
 }
